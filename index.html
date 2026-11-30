@@ -1,4 +1,8 @@
+<!doctype html>
+<html lang="pt-BR">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4f8a">
 <title>Hokmah</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +21,7 @@
   --paper:#0f1520; --surface:#162030; --ink:#e3eaf4; --muted:#93a3b8; --line:#26344a;
   --mark:#1d3352; --mark-strong:#5b93d3; --accent:#8fbcf0; --accent-ink:#0b1422; --accent-soft:#1c2c44; --focus:#8fbcf0; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
 button,input,select{font:inherit;color:inherit}
 a{color:var(--accent)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -90,6 +94,53 @@ h1{font-size:2rem} h2{font-size:1.2rem}
 .linkish{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;text-align:left}
 footer{max-width:1080px;margin:0 auto;padding-block:16px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));color:var(--muted);font-size:.78rem;border-top:1px solid var(--line)}
 .empty{color:var(--muted);padding:30px 0}
+/* bottom tab bar (phones only) */
+.tabbar{display:none}
+.backdrop{position:fixed;inset:0;z-index:19;background:rgba(10,18,30,.38);opacity:0;pointer-events:none;transition:opacity .2s}
+.backdrop.open{opacity:1;pointer-events:auto}
+.grab{display:none}
+.resume{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border:1px solid var(--mark-strong);background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:500}
+.resume b{font-family:var(--f-read);font-weight:600}
+@media (max-width:640px){
+  body{font-size:16px}
+  .top .in{padding-block:8px;gap:8px}
+  .top .nav{display:none}
+  .brand{font-size:1.05rem}
+  .search{flex:1 1 100%;max-width:none;order:3}
+  .search input{padding:10px 12px;font-size:16px}
+  .search .btn{padding:10px 14px}
+  main{padding-block:16px calc(84px + env(safe-area-inset-bottom,0px))}
+  footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:1.6rem}
+  .btn{min-height:44px;min-width:44px}
+  .books{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .book{padding:11px 12px;min-height:46px;align-items:center}
+  .chapters{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+  .chead .pager{display:none}
+  .text{font-size:1.14rem;line-height:1.8}
+  .plist{grid-template-columns:minmax(0,1fr)}
+  .pcard{padding:13px 14px}
+  .tablewrap{overflow:visible}
+  .stable,.stable tbody{display:block}
+  .stable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .stable td{display:block;padding:0;border:0}
+  .stable td:first-child{grid-column:1/-1;font-size:.8rem}
+  .stable td:last-child{align-self:center}
+  .stable td:last-child a{display:inline-block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;white-space:nowrap;background:var(--surface)}
+  .chlist{padding:10px 12px}
+  .drawer{max-height:86vh;padding-top:8px}
+  .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 2px;flex:none}
+  .x{font-size:1.7rem;min-width:44px;min-height:44px}
+  .watch{padding:10px 14px}
+  .tabbar{display:grid;grid-template-columns:52px 1fr 1fr 52px;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);
+    padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:4px;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
+  .tabbar button{border:0;background:transparent;border-radius:10px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:.74rem;font-weight:600;color:var(--muted);cursor:pointer}
+  .tabbar button .ic{font-size:1.25rem;line-height:1}
+  .tabbar button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
+  .tabbar button:disabled{opacity:.3;cursor:default}
+  .tabbar .arrow{font-size:1.5rem;color:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){.backdrop{transition:none}}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
 </style>
 
@@ -105,9 +156,19 @@ footer{max-width:1080px;margin:0 auto;padding-block:16px 32px;padding-left:max(1
   </form>
 </div></header>
 
+<nav class="tabbar" id="tabbar" aria-label="Navegação">
+  <button type="button" class="arrow" id="tPrev" aria-label="Capítulo anterior" disabled>‹</button>
+  <button type="button" id="tBooks" aria-pressed="true"><span class="ic" aria-hidden="true">📖</span>Livros</button>
+  <button type="button" id="tPreachers" aria-pressed="false"><span class="ic" aria-hidden="true">🎙</span>Pregadores</button>
+  <button type="button" class="arrow" id="tNext" aria-label="Próximo capítulo" disabled>›</button>
+</nav>
+
+<div class="backdrop" id="backdrop"></div>
+
 <main id="view"><p class="empty">Carregando…</p></main>
 
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle">
+  <div class="grab" id="grab" aria-hidden="true"></div>
   <div class="dhead"><div><div class="lbl">Pregações sobre</div><h2 id="dTitle"></h2></div><button class="x" type="button" id="dClose" aria-label="Fechar">×</button></div>
   <div class="vquote" id="dQuote"></div>
   <ul class="slist" id="dList"></ul>
@@ -140,7 +201,11 @@ function sermonsFor(slug,c,v){
 function sermonsInChapter(slug,c){
   const s=new Set();for(const [i,c1,,c2] of D.links[slug]||[])if(c>=c1&&c<=c2)s.add(i);return s.size;
 }
-function setNav(which){$('navBooks').setAttribute('aria-pressed',String(which==='books'));$('navPreachers').setAttribute('aria-pressed',String(which==='preachers'))}
+function setNav(which){for(const [id,w] of [['navBooks','books'],['navPreachers','preachers'],['tBooks','books'],['tPreachers','preachers']])$(id).setAttribute('aria-pressed',String(which===w));setPager(null,null)}
+// prev/next chapter targets for the bottom bar and swipe
+const PG={prev:null,next:null};
+function setPager(prev,next){PG.prev=prev;PG.next=next;$('tPrev').disabled=!prev;$('tNext').disabled=!next}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 function viewHome(){
   setNav('books');
@@ -148,6 +213,8 @@ function viewHome(){
   const total=D.idx.pregacoes.length, preachers=new Set(D.idx.pregacoes.map(p=>p.p)).size;
   v.append(el('h1',{text:'Escolha um livro'}),
     el('div',{class:'stats'},[el('span',{text:total+' pregações'}),el('span',{text:preachers+' pregadores'}),el('span',{text:'livros com pregação têm borda azul'})]));
+  const last=store.get('hokmah:last'),lm=last&&last.match(/^(.+)-(\d+)$/),lb=lm&&D.bySlug[lm[1]];
+  if(lb)v.append(el('button',{type:'button',class:'resume',onclick:()=>go(last)},['Continuar lendo ',el('b',{text:lb.nome+' '+lm[2]}),' →']));
   for(const [name,at] of [['Antigo Testamento',true],['Novo Testamento',false]]){
     const grid=el('div',{class:'books'});
     for(const b of D.idx.livros.filter(b=>b.at===at))
@@ -198,6 +265,7 @@ async function viewChapter(b,c,verse){
   if(chSermons.length)parts.push(el('div',{class:'chlist'},[el('div',{class:'lbl',text:'Pregações neste capítulo'}),sermonTable(chSermons,false)]));
   parts.push(el('div',{class:'pager',style:'justify-content:center'},[el('button',{type:'button',class:'btn',disabled:prev?null:'',onclick:()=>go(prev)},'← Anterior'),el('button',{type:'button',class:'btn',disabled:next?null:'',onclick:()=>go(next)},'Próximo →')]));
   v.replaceChildren(el('div',{class:'reader'},parts));
+  setPager(prev,next);store.set('hokmah:last',b.slug+'-'+c);
   if(verse){const t=$('v'+verse);if(t){t.scrollIntoView({block:'center'});const s=sermonsFor(b.slug,c,verse);if(s.length)openDrawer(b,c,verse,verses[verse-1],s,t)}}
   else window.scrollTo(0,0);
 }
@@ -220,10 +288,23 @@ function openDrawer(b,c,n,t,list,span){
     el('div',{class:'ref',text:s.ref}),
     el('div',{class:'meta'},[el('span',{text:fmtDate(s.d)}),s.t?el('span',{text:s.t}):null,s.du?el('span',{text:s.du}):null]),
     EMBED?el('button',{type:'button',class:'watch',onclick:e=>{const box=el('div',{class:'player'},el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.id)+'?autoplay=1',title:'Pregação: '+s.ref,allow:'autoplay; encrypted-media; picture-in-picture',allowfullscreen:''}));e.currentTarget.replaceWith(box,el('a',{href:ytUrl(s.id),target:'_blank',rel:'noopener',text:'Abrir no YouTube ↗',style:'font-size:.85rem'}))}},'▶ Assistir aqui'):el('a',{class:'watch',href:ytUrl(s.id),target:'_blank',rel:'noopener'},'▶ Assistir no YouTube')]));
-  const d=$('drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');$('dClose').focus({preventScroll:true});
+  ul.scrollTop=0;
+  const d=$('drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');$('backdrop').classList.add('open');$('dClose').focus({preventScroll:true});
 }
-function closeDrawer(){const d=$('drawer');d.classList.remove('open');d.setAttribute('aria-hidden','true');document.querySelectorAll('.v.sel').forEach(x=>x.classList.remove('sel'))}
+function closeDrawer(){const d=$('drawer');d.classList.remove('open');d.style.transform='';d.setAttribute('aria-hidden','true');$('backdrop').classList.remove('open');document.querySelectorAll('.v.sel').forEach(x=>x.classList.remove('sel'))}
 $('dClose').addEventListener('click',closeDrawer);
+$('backdrop').addEventListener('click',closeDrawer);
+// drag the sheet's handle down to close it on phones
+(()=>{let y0=null,dy=0;const d=$('drawer'),h=d.querySelector('.dhead'),g=$('grab');
+  const start=e=>{y0=e.touches[0].clientY;dy=0;d.style.transition='none'};
+  const move=e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);d.style.transform='translateY('+dy+'px)'};
+  const end=()=>{if(y0==null)return;d.style.transition='';d.style.transform='';if(dy>80)closeDrawer();y0=null};
+  for(const t of [g,h]){t.addEventListener('touchstart',start,{passive:true});t.addEventListener('touchmove',move,{passive:true});t.addEventListener('touchend',end)}})();
+// swipe left/right on the text to change chapter
+(()=>{let x0=null,y0=0;const v=$('view');
+  v.addEventListener('touchstart',e=>{if(e.touches.length!==1||!(PG.prev||PG.next)){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  v.addEventListener('touchend',e=>{if(x0==null||$('drawer').classList.contains('open'))return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){if(dx<0&&PG.next)go(PG.next);else if(dx>0&&PG.prev)go(PG.prev)}},{passive:true});})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
 const slugify=s=>strip(s||'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -260,11 +341,17 @@ $('searchForm').addEventListener('submit',e=>{e.preventDefault();const r=parseRe
 $('q').addEventListener('input',()=>$('q').setCustomValidity(''));
 $('navBooks').addEventListener('click',()=>go(''));
 $('navPreachers').addEventListener('click',()=>go('pregadores'));
+$('tBooks').addEventListener('click',()=>go(''));
+$('tPreachers').addEventListener('click',()=>go('pregadores'));
+$('tPrev').addEventListener('click',()=>go(PG.prev));
+$('tNext').addEventListener('click',()=>go(PG.next));
+if(matchMedia('(max-width:640px)').matches)$('q').placeholder='Ir para: Ef 5.18, Salmos 23';
 
 function go(h){if(h==null)return;if(location.hash.slice(1)===h)route();else location.hash=h}
 function route(){
   closeDrawer();
   const h=decodeURIComponent(location.hash.slice(1));
+  if(!/^[a-z0-9-]+-\d+(-\d+)?$/.test(h)||h.startsWith('pregador-'))window.scrollTo(0,0);
   if(!h)return viewHome();
   if(h==='pregadores')return viewPreachers();
   if(h.startsWith('pregador-'))return viewPreacher(h.slice(9));
