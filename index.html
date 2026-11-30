@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4f8a">
 <title>Hokmah</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icon-192.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Inter:wght@400;500;600&display=swap">
@@ -185,8 +188,14 @@ const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const EMBED=!/claude|anthropic/.test(location.hostname)&&location.protocol==='https:';
 const ytUrl=id=>'https://www.youtube.com/watch?v='+encodeURIComponent(id);
 
+// In the Android app the data ships inside the APK; it first tries the live site so new sermons show up without reinstalling.
+const APP=!!window.Capacitor, LIVE='https://isaac-alvares.github.io/Hokmah/';
+async function getJSON(path){
+  if(APP){try{const r=await fetch(LIVE+path,{cache:'no-cache',signal:AbortSignal.timeout(6000)});if(r.ok)return await r.json()}catch(e){}}
+  const r=await fetch(path);if(!r.ok)throw new Error(path);return r.json();
+}
 async function loadBook(slug){
-  if(!D.books[slug])D.books[slug]=fetch('dados/livros/'+slug+'.json').then(r=>{if(!r.ok)throw new Error();return r.json()});
+  if(!D.books[slug])D.books[slug]=getJSON('dados/livros/'+slug+'.json');
   return D.books[slug];
 }
 // sermons covering a verse
@@ -364,9 +373,10 @@ function route(){
   return viewChapter(b,Math.min(c,b.versos.length),v);
 }
 window.addEventListener('hashchange',route);
+if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 (async()=>{
-  try{D.idx=await (await fetch('dados/indice.json')).json()}catch(e){$('view').replaceChildren(el('p',{class:'empty',text:'Não consegui carregar os dados. Recarregue a página.'}));return}
+  try{D.idx=await getJSON('dados/indice.json')}catch(e){$('view').replaceChildren(el('p',{class:'empty',text:'Não consegui carregar os dados. Recarregue a página.'}));return}
   D.links=D.idx.ligacoes;for(const b of D.idx.livros)D.bySlug[b.slug]=b;
   $('credit').textContent='Hokmah · Texto bíblico: '+D.idx.fonte+' Pregações: canal da 1ª Igreja Congregacional de Santa Cruz no YouTube.';
   route();

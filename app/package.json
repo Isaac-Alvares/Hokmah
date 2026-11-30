@@ -1,0 +1,17 @@
+{
+  "name": "hokmah-app",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "copiar": "rm -rf www && mkdir www && cp -r ../index.html ../manifest.webmanifest ../icones ../dados www/",
+    "sync": "npm run copiar && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11"
+  }
+}
