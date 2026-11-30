@@ -104,8 +104,24 @@ footer{max-width:1080px;margin:0 auto;padding-block:16px 32px;padding-left:max(1
 .grab{display:none}
 .resume{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border:1px solid var(--mark-strong);background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:500}
 .resume b{font-family:var(--f-read);font-weight:600}
+/* now playing: persistent player at the top of the drawer + mini bar while the drawer is closed */
+.nowp{flex:none;margin:0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.nowp .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.nowref{font-size:.9rem;margin:2px 0 6px}
+.mini{position:fixed;z-index:16;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));display:grid;grid-template-columns:44px minmax(0,1fr) 40px;align-items:center;gap:8px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.mini[hidden]{display:none}
+.mini button{border:0;background:transparent;color:inherit;cursor:pointer}
+.mplay{width:44px;height:44px;border-radius:50%;background:var(--accent)!important;color:var(--accent-ink)!important;display:grid;place-items:center}
+.minfo{text-align:left;min-width:0;display:flex;flex-direction:column;padding:2px 0}
+.mlbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.mref{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mstop{font-size:1.5rem;color:var(--muted)!important;width:40px;height:40px;border-radius:10px}
+.mini button:hover{opacity:.85}
 @media (max-width:640px){
   body{font-size:16px}
+  .mini{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  body.playing main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   .top .in{padding-block:8px;gap:8px}
   .top .nav{display:none}
   .brand{font-size:1.05rem}
@@ -138,7 +154,7 @@ footer{max-width:1080px;margin:0 auto;padding-block:16px 32px;padding-left:max(1
   .tabbar{display:grid;grid-template-columns:52px 1fr 1fr 52px;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);
     padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:4px;box-shadow:0 -6px 18px rgba(0,0,0,.06)}
   .tabbar button{border:0;background:transparent;border-radius:10px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:.74rem;font-weight:600;color:var(--muted);cursor:pointer}
-  .tabbar button .ic{font-size:1.25rem;line-height:1}
+  .tabbar button .ic{line-height:0;display:block}
   .tabbar button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
   .tabbar button:disabled{opacity:.3;cursor:default}
   .tabbar .arrow{font-size:1.5rem;color:var(--ink)}
@@ -161,18 +177,25 @@ footer{max-width:1080px;margin:0 auto;padding-block:16px 32px;padding-left:max(1
 
 <nav class="tabbar" id="tabbar" aria-label="Navegação">
   <button type="button" class="arrow" id="tPrev" aria-label="Capítulo anterior" disabled>‹</button>
-  <button type="button" id="tBooks" aria-pressed="true"><span class="ic" aria-hidden="true">📖</span>Livros</button>
-  <button type="button" id="tPreachers" aria-pressed="false"><span class="ic" aria-hidden="true">🎙</span>Pregadores</button>
+  <button type="button" id="tBooks" aria-pressed="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg></span>Livros</button>
+  <button type="button" id="tPreachers" aria-pressed="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span>Pregadores</button>
   <button type="button" class="arrow" id="tNext" aria-label="Próximo capítulo" disabled>›</button>
 </nav>
 
 <div class="backdrop" id="backdrop"></div>
+
+<div class="mini" id="mini" hidden>
+  <button type="button" class="mplay" id="mToggle" aria-label="Pausar"></button>
+  <button type="button" class="minfo" id="mOpen" aria-label="Abrir a pregação que está tocando"><span class="mlbl" id="mState">Tocando</span><span class="mref" id="mRef"></span></button>
+  <button type="button" class="mstop" id="mStop" aria-label="Parar e fechar">×</button>
+</div>
 
 <main id="view"><p class="empty">Carregando…</p></main>
 
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle">
   <div class="grab" id="grab" aria-hidden="true"></div>
   <div class="dhead"><div><div class="lbl">Pregações sobre</div><h2 id="dTitle"></h2></div><button class="x" type="button" id="dClose" aria-label="Fechar">×</button></div>
+  <div class="nowp" id="dNow" hidden><div class="lbl">Tocando agora</div><div class="nowref" id="dNowRef"></div><div id="dPlayer"></div></div>
   <div class="vquote" id="dQuote"></div>
   <ul class="slist" id="dList"></ul>
 </aside>
@@ -287,6 +310,41 @@ function sermonTable(list,showRef){
   return el('div',{class:'tablewrap'},el('table',{class:'stable'},tb));
 }
 
+// --- now playing ---
+// One player at a time. It lives in #dPlayer (outside the list), so closing the drawer or opening
+// another verse keeps it playing; the mini bar controls it through the YouTube iframe postMessage API.
+let NP=null;
+const ICON_PLAY='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
+function ytCmd(func){NP?.frame.contentWindow?.postMessage(JSON.stringify({event:'command',func,args:[]}),'*')}
+function npLabel(s){return (s.p||'Pregação')+' · '+s.ref}
+function npRender(){
+  const on=!!NP;$('dNow').hidden=!on;document.body.classList.toggle('playing',on);
+  $('mini').hidden=!on||$('drawer').classList.contains('open');
+  if(!on)return;
+  $('dNowRef').textContent=npLabel(NP.s);$('mRef').textContent=npLabel(NP.s);
+  $('mState').textContent=NP.playing?'Tocando':'Pausado';
+  $('mToggle').innerHTML=NP.playing?ICON_PAUSE:ICON_PLAY;$('mToggle').setAttribute('aria-label',NP.playing?'Pausar':'Tocar');
+}
+function play(s,ctx){
+  if(NP&&NP.s.id===s.id){ytCmd('playVideo');return}
+  const frame=el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.id)+'?autoplay=1&enablejsapi=1&playsinline=1&origin='+encodeURIComponent(location.origin),title:'Pregação: '+s.ref,allow:'autoplay; encrypted-media; picture-in-picture',allowfullscreen:''});
+  frame.addEventListener('load',()=>frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:'hk'}),'*'));
+  $('dPlayer').replaceChildren(el('div',{class:'player'},frame),el('a',{href:ytUrl(s.id),target:'_blank',rel:'noopener',text:'Abrir no YouTube ↗',style:'font-size:.85rem'}));
+  NP={s,ctx,frame,playing:true};npRender();
+  openDrawer(ctx.b,ctx.c,ctx.n,ctx.t,ctx.list);$('drawer').scrollTop=0;
+}
+function stopPlayer(){NP=null;$('dPlayer').replaceChildren();npRender()}
+window.addEventListener('message',e=>{
+  if(!NP||e.source!==NP.frame.contentWindow)return;
+  let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(err){return}
+  const st=d?.info?.playerState??(d?.event==='onStateChange'?d.info:undefined);
+  if(typeof st==='number'&&st!==-1&&st!==3){const p=st===1;if(p!==NP.playing){NP.playing=p;npRender()}}
+});
+$('mToggle').addEventListener('click',()=>{if(!NP)return;NP.playing=!NP.playing;ytCmd(NP.playing?'playVideo':'pauseVideo');npRender()});
+$('mStop').addEventListener('click',stopPlayer);
+$('mOpen').addEventListener('click',()=>{if(NP){const x=NP.ctx;openDrawer(x.b,x.c,x.n,x.t,x.list);$('drawer').scrollTop=0}});
+
 function openDrawer(b,c,n,t,list,span){
   document.querySelectorAll('.v.sel').forEach(x=>x.classList.remove('sel'));span?.classList.add('sel');
   $('dTitle').textContent=b.nome+' '+c+'.'+n;
@@ -296,11 +354,11 @@ function openDrawer(b,c,n,t,list,span){
     el('div',{class:'who',text:s.p||'Pregador não informado'}),
     el('div',{class:'ref',text:s.ref}),
     el('div',{class:'meta'},[el('span',{text:fmtDate(s.d)}),s.t?el('span',{text:s.t}):null,s.du?el('span',{text:s.du}):null]),
-    EMBED?el('button',{type:'button',class:'watch',onclick:e=>{const box=el('div',{class:'player'},el('iframe',{src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.id)+'?autoplay=1',title:'Pregação: '+s.ref,allow:'autoplay; encrypted-media; picture-in-picture',allowfullscreen:''}));e.currentTarget.replaceWith(box,el('a',{href:ytUrl(s.id),target:'_blank',rel:'noopener',text:'Abrir no YouTube ↗',style:'font-size:.85rem'}))}},'▶ Assistir aqui'):el('a',{class:'watch',href:ytUrl(s.id),target:'_blank',rel:'noopener'},'▶ Assistir no YouTube')]));
+    EMBED?el('button',{type:'button',class:'watch',onclick:()=>play(s,{b,c,n,t,list})},NP&&NP.s.id===s.id?'▶ Tocando acima':'▶ Assistir aqui'):el('a',{class:'watch',href:ytUrl(s.id),target:'_blank',rel:'noopener'},'▶ Assistir no YouTube')]));
   ul.scrollTop=0;
-  const d=$('drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');$('backdrop').classList.add('open');$('dClose').focus({preventScroll:true});
+  const d=$('drawer');d.classList.add('open');d.setAttribute('aria-hidden','false');$('backdrop').classList.add('open');$('dClose').focus({preventScroll:true});npRender();
 }
-function closeDrawer(){const d=$('drawer');d.classList.remove('open');d.style.transform='';d.setAttribute('aria-hidden','true');$('backdrop').classList.remove('open');document.querySelectorAll('.v.sel').forEach(x=>x.classList.remove('sel'))}
+function closeDrawer(){const d=$('drawer');d.classList.remove('open');d.style.transform='';d.setAttribute('aria-hidden','true');$('backdrop').classList.remove('open');document.querySelectorAll('.v.sel').forEach(x=>x.classList.remove('sel'));npRender()}
 $('dClose').addEventListener('click',closeDrawer);
 $('backdrop').addEventListener('click',closeDrawer);
 // drag the sheet's handle down to close it on phones
