@@ -1,0 +1,28 @@
+name: Buscar pregações novas
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'   # segunda-feira, 9h em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -U yt-dlp
+      - name: Criar rótulo (se faltar)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh label create nova-pregacao --color 1f6feb --description "Vídeo novo para revisar" || true
+      - name: Procurar vídeos novos e abrir issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/buscar_novas.py

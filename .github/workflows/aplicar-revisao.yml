@@ -1,0 +1,54 @@
+name: Aplicar revisão
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+
+concurrency:
+  group: hokmah-dados
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    # Só comentários do dono do repositório em issues de revisão
+    if: >-
+      github.event.comment.user.login == github.repository_owner &&
+      contains(github.event.issue.labels.*.name, 'nova-pregacao') &&
+      github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: r
+        run: python scripts/aplicar_revisao.py
+      - name: Publicar no site
+        if: steps.r.outputs.acao == 'publicado' || steps.r.outputs.acao == 'ignorado'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITULO: ${{ github.event.issue.title }}
+        run: |
+          git config user.name "hokmah-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/indice.json dados/ignorados.json
+          git commit -m "Revisão: $TITULO (#${{ github.event.issue.number }})"
+          git pull --rebase
+          git push
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
+      - name: Responder na issue
+        if: steps.r.outputs.acao != 'nada'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MSG: ${{ steps.r.outputs.mensagem }}
+          ACAO: ${{ steps.r.outputs.acao }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body "$MSG"
+          if [ "$ACAO" != "erro" ]; then
+            gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }} $( [ "$ACAO" = "ignorado" ] && echo --reason "not planned" )
+          fi
